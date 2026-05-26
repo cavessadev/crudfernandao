@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Simples</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+        form { margin-bottom: 20px; border: 1px solid #ccc; padding: 15px; border-radius: 5px; }
+        input { margin-bottom: 10px; display: block; width: 100%; padding: 8px; box-sizing: border-box; }
+        button { padding: 10px 15px; cursor: pointer; background-color: #28a745; color: white; border: none; border-radius: 3px; }
+        button.delete { background-color: #dc3545; }
+        button.edit { background-color: #ffc107; color: black; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f4f4f4; }
+    </style>
+</head>
+<body>
+    <h1>CRUD de Usuários</h1>
+
+    <form id="userForm">
+        <input type="hidden" id="userId">
+        <label for="name">Nome:</label>
+        <input type="text" id="name" required>
+        <label for="email">Email:</label>
+        <input type="email" id="email" required>
+        <button type="submit" id="submitBtn">Salvar Usuário</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="userTableBody">
+            <!-- Usuários serão inseridos aqui -->
+        </tbody>
+    </table>
+
+    <script>
+        const userForm = document.getElementById('userForm');
+        const userTableBody = document.getElementById('userTableBody');
+        const submitBtn = document.getElementById('submitBtn');
+        const userIdInput = document.getElementById('userId');
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+
+        async function fetchUsers() {
+            const response = await fetch('/users');
+            const users = await response.json();
+            userTableBody.innerHTML = '';
+            users.forEach(user => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${user.id}</td>
+                    <td>${user.name}</td>
+                    <td>${user.email}</td>
+                    <td>
+                        <button class="edit" onclick="editUser(${user.id}, '${user.name}', '${user.email}')">Editar</button>
+                        <button class="delete" onclick="deleteUser(${user.id})">Excluir</button>
+                    </td>
+                `;
+                userTableBody.appendChild(tr);
+            });
+        }
+
+        userForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const id = userIdInput.value;
+            const user = { name: nameInput.value, email: emailInput.value };
+
+            if (id) {
+                // Update
+                await fetch(`/users/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(user)
+                });
+            } else {
+                // Create
+                await fetch('/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(user)
+                });
+            }
+
+            userForm.reset();
+            userIdInput.value = '';
+            submitBtn.textContent = 'Salvar Usuário';
+            fetchUsers();
+        };
+
+        function editUser(id, name, email) {
+            userIdInput.value = id;
+            nameInput.value = name;
+            emailInput.value = email;
+            submitBtn.textContent = 'Atualizar Usuário';
+        }
+
+        async function deleteUser(id) {
+            if (confirm('Tem certeza que deseja excluir?')) {
+                await fetch(`/users/${id}`, { method: 'DELETE' });
+                fetchUsers();
+            }
+        }
+
+        fetchUsers();
+    </script>
+</body>
+</html>
